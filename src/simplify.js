@@ -1,10 +1,17 @@
 
-// calculate simplification data using optimized Douglas-Peucker algorithm
+// Calculate simplification data using optimized Douglas-Peucker algorithm. Stored z-slot is sqrt(maxSqDist)
+// (linear) so it fits Int32 quanta on the Int32 source-coord path, and unifies tile.js's keep-or-drop
+// comparison to `> tolerance` (linear) across both paths.
 
-export default function simplify(coords, first, last, sqTolerance, dimensions = 2) {
-    const stride = dimensions + 2;
+import {KEEP_Z} from './feature.js';
+
+/** @import {CoordArray} from './internal.d.ts' */
+
+/** @param {CoordArray} coords @param {number} first @param {number} last @param {number} sqTolerance @param {number} [stride] @param {number} [ringStart] */
+export default function simplify(coords, first, last, sqTolerance, stride = 3, ringStart) {
     let maxSqDist = sqTolerance;
-    const mid = (last - first) >> 1;
+    // The 2GIS fork resolves equal distances relative to the start of the source ring.
+    const mid = (ringStart ?? first) + ((last - first) >> 1);
     let minPosToMid = last - first;
     let index;
 
@@ -33,13 +40,18 @@ export default function simplify(coords, first, last, sqTolerance, dimensions = 
     }
 
     if (maxSqDist > sqTolerance) {
-        if (index - first > stride) simplify(coords, first, index, sqTolerance, dimensions);
-        coords[index + 2] = maxSqDist;
-        if (last - index > stride) simplify(coords, index, last, sqTolerance, dimensions);
+        // maxSqDist > sqTolerance implies index was assigned
+        const i = /** @type {number} */ (index);
+        if (i - first > stride) simplify(coords, first, i, sqTolerance, stride, ringStart);
+        // clamp to KEEP_Z: at near-2^32 world spans the max perpendicular distance (~span/sqrt(2)) exceeds
+        // Int32 range and would wrap negative on store, dropping a vertex that should always be kept
+        coords[i + 2] = Math.min(Math.sqrt(maxSqDist), KEEP_Z);
+        if (last - i > stride) simplify(coords, i, last, sqTolerance, stride, ringStart);
     }
 }
 
 // square distance from a point to a segment
+/** @param {number} px @param {number} py @param {number} x @param {number} y @param {number} bx @param {number} by */
 function getSqSegDist(px, py, x, y, bx, by) {
 
     let dx = bx - x;

@@ -1,8 +1,17 @@
 {
   "name": "@2gis/geojson-vt",
-  "version": "3.4.1",
+  "version": "5.0.0-rc.0",
   "description": "Slice GeoJSON data into vector tiles efficiently",
   "homepage": "https://github.com/2gis/geojson-vt",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./types.d.ts",
+      "default": "./src/geojsonvt.js"
+    }
+  },
+  "types": "./types.d.ts",
+  "sideEffects": false,
   "keywords": [
     "spatial",
     "geojson",
@@ -12,37 +21,33 @@
   "author": "Vladimir Agafonkin",
   "repository": {
     "type": "git",
-    "url": "git://github.com/2gis/geojson-vt.git"
+    "url": "git+https://github.com/2gis/geojson-vt.git"
   },
-  "module": "src/index.js",
-  "main": "geojson-vt-dev.js",
+  "module": "src/geojsonvt.js",
+  "main": "src/geojsonvt.js",
   "jsdelivr": "geojson-vt.js",
   "unpkg": "geojson-vt.js",
-  "devDependencies": {
-    "@rollup/plugin-buble": "^0.21.1",
-    "benchmark": "^2.1.4",
-    "c8": "^7.1.0",
-    "eslint": "^6.8.0",
-    "eslint-config-mourner": "^3.0.0",
-    "esm": "^3.2.25",
-    "rollup": "^2.2.0",
-    "rollup-plugin-terser": "^5.3.0",
-    "tape": "^4.13.2"
+  "dependencies": {
+    "@types/geojson": "^7946.0.16"
   },
-  "eslintConfig": {
-    "extends": "mourner",
-    "globals": {
-      "topojson": true
-    }
+  "devDependencies": {
+    "@rollup/plugin-terser": "^1.0.0",
+    "benchmark": "^2.1.4",
+    "eslint": "^10.11.0",
+    "eslint-config-mourner": "^5.0.1",
+    "rollup": "^4.63.5",
+    "typescript": "^7.0.2"
   },
   "license": "ISC",
   "scripts": {
-    "pretest": "eslint src/*.js test/*.js debug/viz.js",
-    "test": "c8 tape -r esm test/test-*.js",
+    "pretest": "eslint src/*.js test/*.js debug/*.js bench/bench.js eslint.config.js && tsc --noEmit",
+    "test": "node --test",
+    "cov": "node --experimental-test-coverage --test",
+    "bench": "node --expose-gc bench/bench.js",
     "build": "rollup -c",
     "watch": "rollup -cw",
-    "prepublishOnly": "npm run test && npm run build",
-    "pub": "npm run build && npm publish"
+    "pub": "npm publish",
+    "prepublishOnly": "npm run test && npm run build"
   },
   "files": [
     "geojson-vt.js",
@@ -50,5 +55,7 @@
     "types.d.ts",
     "src"
   ],
-  "types": "./types.d.ts"
+  "allowScripts": {
+    "fsevents@2.3.3": true
+  }
 }

@@ -1,31 +1,31 @@
-import { GeoJSON } from 'geojson';
+import type { GeoJSON, Position } from 'geojson';
 
 export type TagValue = string | number | boolean | null;
 
-export const enum GeoJsonFeatureType {
+export enum GeoJsonFeatureType {
     Points = 1,
     Lines = 2,
     Polygons = 3,
 }
 
 export interface TileFeatureBase {
-    tags: { [key: string]: TagValue };
-    index: number;
+    tags: { [key: string]: TagValue } | null;
+    index?: number;
     id?: number | string;
 }
 
 export interface TileFeaturePoints extends TileFeatureBase {
-    geometry: GeoJSON.Position[];
+    geometry: Position[];
     type: GeoJsonFeatureType.Points;
 }
 
 export interface TileFeatureLines extends TileFeatureBase {
-    geometry: GeoJSON.Position[][];
+    geometry: Position[][];
     type: GeoJsonFeatureType.Lines;
 }
 
 export interface TileFeaturePolygons extends TileFeatureBase {
-    geometry: GeoJSON.Position[][][];
+    geometry: Position[][][];
     type: GeoJsonFeatureType.Polygons;
 }
 
@@ -96,14 +96,17 @@ export interface GeoJsonVtOptions {
      * whether to generate cuts in last component of polygon and line points (false by default)
      */
     cuts?: boolean;
+
+    /** Keep source coordinates unrounded until tile projection (true by default). */
+    preservePrecision?: boolean;
 }
 
-export interface TileGeoJsonVt {
-    features: TileFeature[];
+export interface TileGeoJsonVt<F extends TileFeature = TileFeature> {
+    features: F[];
     numPoints: number;
     numSimplified: number;
     numFeatures: number;
-    source: GeoJSON;
+    source: readonly unknown[] | null;
     x: number;
     y: number;
     z: number;
@@ -114,8 +117,13 @@ export interface TileGeoJsonVt {
     maxY: number;
 }
 
-export interface GeoJsonVT {
-    getTile(z: number, x: number, y: number): TileGeoJsonVt | null;
+export interface GeoJsonVT<F extends TileFeature = TileFeature> {
+    tileCoords: import('./src/index.js').TileCoord[];
+    getTile(z: number, x: number, y: number): TileGeoJsonVt<F> | null;
+    getTileRaw(z: number, x: number, y: number): import('./src/index.js').RawTile | null;
 }
 
-export default function geojsonvt(data: GeoJSON, options: GeoJsonVtOptions): GeoJsonVT;
+export type IndexedFeature<F extends TileFeature = TileFeature> = F & { index: number };
+
+export default function geojsonvt(data: GeoJSON, options: GeoJsonVtOptions & { generateIndex: true }): GeoJsonVT<IndexedFeature>;
+export default function geojsonvt(data: GeoJSON, options?: GeoJsonVtOptions): GeoJsonVT;
