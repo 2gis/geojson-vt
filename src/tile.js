@@ -1,5 +1,5 @@
 
-import {POINT, LINE, POLYGON, SINGLE_POINT} from './feature.js';
+import {POINT, LINE, POLYGON, SINGLE_POINT, ZERO_SIZE_HOLE} from './feature.js';
 
 /** @import {AnyFeature, CoordArray, InternalOptions as Options, Tile, TileCoordArray, TileCoordArrayCtor, TileFeature, TileFeatureSinglePoint} from './internal.d.ts' */
 
@@ -114,7 +114,7 @@ function addFeature(tile, feature, tolerance, options, z2, tx, ty, extent, Coord
             const start = simplified.length;
             addLine(simplified, geom, coords0, coordsEnd, ringSize, tile, tolerance, isPolygon, z2, tx, ty, extent, CoordArray, S, O, stride, cuts);
             // The signed source size survives clipping, including rings that round to zero area in the tile.
-            if (isPolygon && options.groupPolygons && ringSize >= 0 && !Object.is(ringSize, -0) && start && simplified.length > start) {
+            if (isPolygon && options.groupPolygons && ringSize >= 0 && start && simplified.length > start) {
                 (polygonStarts ??= []).push(start);
             }
             i = coordsEnd;
@@ -161,7 +161,8 @@ function addLine(result, geom, coords0, coordsEnd, ringSize, tile, tolerance, is
 
     // z-slot and POLYGON ringSize are stored sqrt-linear, LINE ringSize linear, so both ringSize and per-coord
     // weight compare linearly against tolerance.
-    if (Math.abs(ringSize) < tolerance) {
+    const size = ringSize === ZERO_SIZE_HOLE ? 0 : Math.abs(ringSize);
+    if (size < tolerance) {
         tile.numPoints += ringLen;
         return;
     }

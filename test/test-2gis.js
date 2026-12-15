@@ -101,9 +101,13 @@ test('rounds only after clipping at the equator', () => {
 test('keeps a collapsed hole in its polygon at full resolution', () => {
     const shell = [[-10, 0], [10, 0], [0, 60], [-10, 0]];
     const hole = [[0, 30], [0, 30], [0, 30], [0, 30]];
-    const index = geojsonvt({type: 'Polygon', coordinates: [shell, hole]}, {maxZoom: 0});
-    const [f] = index.getTile(0, 0, 0).features;
-    assert.deepEqual(f.geometry.map(p => p.length), [2]);
+    for (const preservePrecision of [true, false]) {
+        const index = geojsonvt({type: 'Polygon', coordinates: [shell, hole]}, {maxZoom: 1, preservePrecision});
+        const shape = (z, x, y) => index.getTile(z, x, y).features[0].geometry.map(p => p.length);
+        assert.deepEqual(shape(0, 0, 0), [1]); // the hole is too small at this zoom
+        assert.deepEqual(shape(1, 0, 0), [2]);
+        assert.deepEqual(shape(1, 1, 0), [2]);
+    }
 });
 
 test('missing components stay undefined, including a missing absolute height', () => {

@@ -31,6 +31,10 @@ export const SINGLE_POINT = 4;
 // Int32 max so it survives ToInt32 on Int32Array.
 export const KEEP_Z = 0x7FFFFFFF;
 
+// Int32 loses the sign of -0. Ring magnitudes are capped at KEEP_Z, so INT32_MIN
+// is available to mark a hole whose stored size rounds down to zero.
+export const ZERO_SIZE_HOLE = -0x80000000;
+
 // Specialized 5-slot wrapper for single-Point features. No geometry array, no bbox slots (x/y are the bbox).
 /** @param {FeatureId|undefined} id @param {number} x @param {number} y @param {Tags} tags @param {number} [index] @returns {SinglePointFeature} */
 export function createSinglePoint(id, x, y, tags, index) {

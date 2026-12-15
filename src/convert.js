@@ -1,6 +1,6 @@
 
 import simplify from './simplify.js';
-import {createFeature, createSinglePoint, POINT, LINE, POLYGON, KEEP_Z} from './feature.js';
+import {createFeature, createSinglePoint, POINT, LINE, POLYGON, KEEP_Z, ZERO_SIZE_HOLE} from './feature.js';
 
 /** @import {AnyFeature, CoordArray, InternalOptions as Options, Tags, FeatureId as Id} from './internal.d.ts' */
 /** @import {Feature, GeoJSON} from 'geojson' */
@@ -225,6 +225,7 @@ function writeLine(out, idx, ring, sqTolerance, isPolygon, isOuter, S, O, R, str
     out[headerIdx] = (coordsEnd - coords0) / stride;
     if (isPolygon) {
         out[headerIdx + 1] = (isOuter ? 1 : -1) * Math.min(Math.sqrt(Math.abs(size)), KEEP_Z);
+        if (!isOuter && out[headerIdx + 1] === 0) out[headerIdx + 1] = ZERO_SIZE_HOLE;
     } else {
         lastLineSize = size;
         out[headerIdx + 1] = Math.min(size, KEEP_Z);
